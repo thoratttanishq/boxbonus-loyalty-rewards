@@ -22,6 +22,7 @@ const post = (url, payload) => fetch(`${base}${url}`, { method: 'POST', headers:
 async function batch(name = 'Spring cereal') { const response = await owner('/api/owner/campaigns', { method: 'POST', body: JSON.stringify({ name, points: 100, count: 2 }) }); assert.equal(response.status, 201); return response.json(); }
 test('owner dashboard requires credentials and exposes operational summary', async () => {
   assert.equal((await fetch(`${base}/api/owner/summary`)).status, 401);
+  assert.equal((await fetch(`${base}/api/owner/summary`, { headers: { authorization: `Basic ${Buffer.from(`guest:${password}`).toString('base64')}` } })).status, 401);
   assert.equal((await owner('/api/owner/summary')).status, 200);
 });
 test('owner generates high-entropy single-use codes and public pages load', async () => {
@@ -35,7 +36,9 @@ test('code claim credits points once and binds account to a PIN', async () => {
   assert.equal((await post('/api/claim', payload)).status, 400);
   const wrongPin = await post('/api/claim', { ...payload, code: result.codes[1], pin: '000000' }); assert.equal(wrongPin.status, 401);
   const second = await post('/api/claim', { ...payload, code: result.codes[1] }); assert.equal(second.status, 201); assert.equal((await second.json()).points, 200);
-  const summary = await (await owner('/api/owner/summary')).json(); assert.equal(summary.metrics.customers, 1); assert.equal(summary.metrics.claimed, 2); assert.equal(summary.campaigns.find(c => c.id === result.campaign.id).claimedCount, 2);
+  const balance = await post('/api/customer/balance', { email: 'ADA@example.com', pin: '246810' }); assert.equal(balance.status, 200); assert.equal((await balance.json()).points, 200);
+  assert.equal((await post('/api/customer/balance', { email: 'ada@example.com', pin: '000000' })).status, 401);
+  const summary = await (await owner('/api/owner/summary')).json(); assert.equal(summary.metrics.customers, 1); assert.equal(summary.metrics.claimed, 2); assert.equal(summary.campaigns.find(c => c.id === result.campaign.id).claimedCount, 2); assert.equal(summary.campaigns.find(c => c.id === result.campaign.id).unclaimedCodes, 0);
   const store = JSON.parse(fs.readFileSync(path.join(temp, 'rewards.json'), 'utf8')); assert.equal(store.customers[0].pin, undefined); assert.notEqual(store.customers[0].pinHash, '246810'); assert.equal(store.codes[0].hash.length, 64);
 });
 test('reward redemption reserves points; owner cancellation refunds once', async () => {
