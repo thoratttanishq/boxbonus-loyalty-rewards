@@ -38,6 +38,7 @@ Codes contain 12 random characters from an alphabet that avoids visually ambiguo
 ## API
 
 - `GET /api/rewards`: active rewards, no customer data.
+- `POST /api/customer/balance`: authenticates email/PIN and returns the balance plus recent redemption statuses for that customer only.
 - `POST /api/claim`: validates and consumes a box code; creates or authenticates the customer account; credits points.
 - `POST /api/customer/redeem`: authenticates email/PIN, reserves points, creates a pending redemption.
 - `GET /api/owner/summary`: protected counts, campaigns, rewards, and redemption queue.
