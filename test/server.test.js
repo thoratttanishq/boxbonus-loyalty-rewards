@@ -39,7 +39,7 @@ test('code claim credits points once and binds account to a PIN', async () => {
   const balance = await post('/api/customer/balance', { email: 'ADA@example.com', pin: '246810' }); assert.equal(balance.status, 200); assert.equal((await balance.json()).points, 200);
   assert.equal((await post('/api/customer/balance', { email: 'ada@example.com', pin: '000000' })).status, 401);
   const summary = await (await owner('/api/owner/summary')).json(); assert.equal(summary.metrics.customers, 1); assert.equal(summary.metrics.claimed, 2); assert.equal(summary.campaigns.find(c => c.id === result.campaign.id).claimedCount, 2); assert.equal(summary.campaigns.find(c => c.id === result.campaign.id).unclaimedCodes, 0);
-  const store = JSON.parse(fs.readFileSync(path.join(temp, 'rewards.json'), 'utf8')); assert.equal(store.customers[0].pin, undefined); assert.notEqual(store.customers[0].pinHash, '246810'); assert.equal(store.codes[0].hash.length, 64);
+  const store = JSON.parse(fs.readFileSync(path.join(temp, 'rewards.json'), 'utf8')); assert.deepEqual(fs.readdirSync(temp), ['rewards.json']); assert.equal(store.customers[0].pin, undefined); assert.notEqual(store.customers[0].pinHash, '246810'); assert.equal(store.codes[0].hash.length, 64);
 });
 test('reward redemption reserves points; owner cancellation refunds once', async () => {
   const result = await batch('Reward campaign'); await post('/api/claim', { email: 'mira@example.com', pin: '135790', code: result.codes[0] });
