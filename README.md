@@ -18,14 +18,14 @@ npm start
 
 Open <http://localhost:3000> for customers and <http://localhost:3000/owner> for the owner dashboard. The browser will prompt for HTTP Basic credentials; use username `owner` and the configured `ADMIN_PASSWORD`. `PORT` and `DATA_DIR` can be changed. Keep `DATA_DIR` on persistent storage and back it up.
 
-Run automated checks with `npm test`.
+Run automated checks with `npm test`. GitHub Actions runs the suite on pushes to `main` and pull requests targeting `main`.
 
 ## First use
 
 1. Sign in to `/owner` and create a code batch for a product/campaign.
 2. Save the downloaded CSV securely and put a distinct code inside each corresponding box. Each generated code is displayed only once; lost batches cannot be recovered from the app.
 3. Add rewards with their point cost.
-4. Customers visit `/`, enter their code, email, and a 6–12 digit PIN. They use the same email and PIN when claiming later boxes or requesting a reward.
+4. Customers visit `/`, enter their code, email, and a 6–12 digit PIN. They use the same email and PIN when claiming later boxes or requesting a reward. They can use the same credentials to check their points balance.
 5. Review pending requests in the dashboard. Fulfill them, or cancel them to refund the points.
 
 ## Security and operational scope
