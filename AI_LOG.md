@@ -1,0 +1,12 @@
+# AI interaction log
+
+This log summarizes the actual prompts and review steps used to build this submission. It records decisions and defects caught in this work session rather than presenting reconstructed earlier project history.
+
+1. **Prompt:** “Read the assignment and identify the required product, fraud controls, owner tools, and repository artifacts.” The brief called for purchase proof, preventing code reuse, owner monitoring, assumptions, architecture, AI review log, and tests.
+2. **Prompt:** “Design a small, explainable implementation that can run with the existing Node.js experience.” Chose single-use random box codes, JSON persistence, customer PINs, and a protected owner dashboard; documented why these do not prove the physical code stayed inside a sold box.
+3. **Review found an AI mistake:** The first code-validation expression was changed to expect 15 characters after miscounting the generated format; three groups of four plus two separators are 14. The claim tests caught the mismatch when valid generated codes returned 400. Corrected the validator to 14 and kept a format-and-claim test.
+4. **Review found an AI mistake:** The first rate-limit helper counted every claim attempt, including valid purchases, which could lock out a busy event or shared-network customer after 12 claims. Caught it while reviewing the intended abuse-control behavior; changed it to count only invalid-code and wrong-PIN attempts.
+5. **Prompt:** “Add owner tools to issue printable code batches, define rewards, and handle requests.” The first draft returned the codes to the owner only at generation time, added CSV download, and implemented pending/fulfilled/cancelled redemption states with refunds on cancellation.
+6. **Prompt:** “Review whether customer and owner data are exposed unnecessarily.” Kept the public API to active rewards; required owner authentication for summaries, email addresses, campaign records, and redemption management; stored PINs and box codes only as hashes.
+7. **Prompt:** “Write the assignment documents from this implementation and distinguish prototype assumptions from production controls.” Added setup, data model, flow diagram, documented assumptions, deployment limits, and this review log.
+8. **Prompt:** “Cover the core security and business flows with automated tests.” Added checks for owner access, code generation and one-time use, PIN binding, point balances, redemption refunds, and invalid input. Ran the suite and corrected issues it exposed before copying the finished project.
