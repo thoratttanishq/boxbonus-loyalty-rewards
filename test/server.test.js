@@ -29,13 +29,14 @@ test('owner generates high-entropy single-use codes and public pages load', asyn
   const result = await batch(); assert.equal(result.codes.length, 2); assert.match(result.codes[0], /^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){2}$/); assert.notEqual(result.codes[0], result.codes[1]);
   assert.match(await (await fetch(`${base}/`)).text(), /Good things/); assert.match(await (await fetch(`${base}/owner`)).text(), /Factory owner/);
   assert.deepEqual(await (await fetch(`${base}/api/rewards`)).json(), []);
+  assert.match(await (await fetch(`${base}/owner.js`)).text(), /csvCell = value =>.*\[=\+@-\]/);
 });
 test('code claim credits points once and binds account to a PIN', async () => {
   const result = await batch('Claim campaign'); const payload = { email: 'Ada@example.com', pin: '246810', code: result.codes[0] };
   const first = await post('/api/claim', payload); assert.equal(first.status, 201); assert.equal((await first.json()).points, 100);
   assert.equal((await post('/api/claim', payload)).status, 400);
   const wrongPin = await post('/api/claim', { ...payload, code: result.codes[1], pin: '000000' }); assert.equal(wrongPin.status, 401);
-  const second = await post('/api/claim', { ...payload, code: result.codes[1] }); assert.equal(second.status, 201); assert.equal((await second.json()).points, 200);
+  const second = await post('/api/claim', { ...payload, code: result.codes[1].toLowerCase() }); assert.equal(second.status, 201); assert.equal((await second.json()).points, 200);
   const balance = await post('/api/customer/balance', { email: 'ADA@example.com', pin: '246810' }); assert.equal(balance.status, 200); assert.equal((await balance.json()).points, 200);
   assert.equal((await post('/api/customer/balance', { email: 'ada@example.com', pin: '000000' })).status, 401);
   const summary = await (await owner('/api/owner/summary')).json(); assert.equal(summary.metrics.customers, 1); assert.equal(summary.metrics.claimed, 2); assert.equal(summary.campaigns.find(c => c.id === result.campaign.id).claimedCount, 2); assert.equal(summary.campaigns.find(c => c.id === result.campaign.id).unclaimedCodes, 0);
@@ -64,6 +65,7 @@ test('owner can fulfill requests and archive rewards without changing reserved p
   assert.equal((await (await post('/api/customer/balance', { email: 'lee@example.com', pin: '864209' })).json()).points, 75);
   assert.equal((await owner(`/api/owner/rewards/${reward.id}`, { method: 'PATCH', body: JSON.stringify({ active: false }) })).status, 200);
   assert.deepEqual(await (await fetch(`${base}/api/rewards`)).json(), []);
+  assert.match(await (await fetch(`${base}/owner.js`)).text(), /csvCell = value =>.*\[=\+@-\]/);
 });
 test('invalid reward requests and campaign sizes are rejected', async () => {
   assert.equal((await owner('/api/owner/campaigns', { method: 'POST', body: JSON.stringify({ name: 'No', points: 0, count: 501 }) })).status, 400);
