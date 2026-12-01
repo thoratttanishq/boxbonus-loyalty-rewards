@@ -15,7 +15,7 @@ const failedClaims = new Map();
 fs.mkdirSync(dataDir, { recursive: true });
 if (!fs.existsSync(dbFile)) fs.writeFileSync(dbFile, JSON.stringify({ campaigns: [], codes: [], customers: [], rewards: [], redemptions: [] }, null, 2));
 const read = () => JSON.parse(fs.readFileSync(dbFile, 'utf8'));
-const write = db => fs.writeFileSync(dbFile, JSON.stringify(db, null, 2));
+const write = db => { const tempFile = `${dbFile}.${process.pid}.tmp`; fs.writeFileSync(tempFile, JSON.stringify(db, null, 2), { mode: 0o600 }); fs.renameSync(tempFile, dbFile); };
 const json = (res, status, body, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers }); res.end(JSON.stringify(body)); };
 const clean = (value, max = 100) => String(value || '').trim().replace(/\s+/g, ' ').slice(0, max);
 const emailKey = value => clean(value, 254).toLowerCase();
@@ -28,7 +28,7 @@ const isAdmin = req => {
   if (!match) return false;
   let decoded; try { decoded = Buffer.from(match[1], 'base64').toString(); } catch { return false; }
   const split = decoded.indexOf(':');
-  return split >= 0 && safeEqual(decoded.slice(split + 1), adminPassword);
+  return split >= 0 && decoded.slice(0, split) === 'owner' && safeEqual(decoded.slice(split + 1), adminPassword);
 };
 const adminOnly = (req, res) => {
   if (isAdmin(req)) return true;
@@ -53,6 +53,12 @@ function sendFile(req, res, pathname) {
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   if (req.method === 'GET' && url.pathname === '/api/rewards') return json(res, 200, read().rewards.filter(r => r.active).map(publicReward));
+  if (req.method === 'POST' && url.pathname === '/api/customer/balance') return body(req, res, input => {
+    const db = read(); const customer = db.customers.find(row => row.emailKey === emailKey(input.email));
+    if (!customerAuth(customer, input.pin)) return json(res, 401, { error: 'Check your email and PIN.' });
+    const recent = db.redemptions.filter(item => item.customerId === customer.id).slice(-5).reverse().map(({ rewardName, points, status, requestedAt }) => ({ rewardName, points, status, requestedAt }));
+    return json(res, 200, { points: customer.points, recentRedemptions: recent });
+  });
   if (req.method === 'POST' && url.pathname === '/api/claim') return body(req, res, input => {
     const ip = req.socket.remoteAddress || 'unknown'; if (rateLimited(ip)) return json(res, 429, { error: 'Too many attempts. Wait one minute and try again.' });
     const code = clean(input.code, 20).toUpperCase(); const email = emailKey(input.email); const pin = String(input.pin || '');
@@ -79,7 +85,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/api/owner/')) {
     if (!adminOnly(req, res)) return;
     if (req.method === 'GET' && url.pathname === '/api/owner/summary') {
-      const db = read(); return json(res, 200, { campaigns: db.campaigns, rewards: db.rewards, redemptions: db.redemptions.map(r => ({ ...r, email: db.customers.find(c => c.id === r.customerId)?.email || 'unknown' })), metrics: { customers: db.customers.length, codes: db.codes.length, claimed: db.codes.filter(c => c.claimedAt).length, pointsOutstanding: db.customers.reduce((sum, c) => sum + c.points, 0), pendingRedemptions: db.redemptions.filter(r => r.status === 'pending').length } });
+      const db = read(); return json(res, 200, { campaigns: db.campaigns.map(campaign => ({ ...campaign, totalCodes: db.codes.filter(code => code.campaignId === campaign.id).length, unclaimedCodes: db.codes.filter(code => code.campaignId === campaign.id && !code.claimedAt).length })), rewards: db.rewards, redemptions: db.redemptions.map(r => ({ ...r, email: db.customers.find(c => c.id === r.customerId)?.email || 'unknown' })), metrics: { customers: db.customers.length, codes: db.codes.length, claimed: db.codes.filter(c => c.claimedAt).length, pointsOutstanding: db.customers.reduce((sum, c) => sum + c.points, 0), pendingRedemptions: db.redemptions.filter(r => r.status === 'pending').length } });
     }
     if (req.method === 'POST' && url.pathname === '/api/owner/campaigns') return body(req, res, input => {
       const name = clean(input.name, 80); const points = Number(input.points); const count = Number(input.count);
