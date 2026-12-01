@@ -51,6 +51,20 @@ test('reward redemption reserves points; owner cancellation refunds once', async
   const after = await post('/api/customer/redeem', { email: 'mira@example.com', pin: '135790', rewardId: reward.id }); assert.equal(after.status, 201); assert.equal((await after.json()).points, 20);
   assert.equal((await owner(`/api/owner/redemptions/${item.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'cancelled' }) })).status, 409);
 });
+test('owner can fulfill requests and archive rewards without changing reserved points', async () => {
+  const result = await batch('Fulfillment campaign');
+  await post('/api/claim', { email: 'lee@example.com', pin: '864209', code: result.codes[0] });
+  const made = await owner('/api/owner/rewards', { method: 'POST', body: JSON.stringify({ name: 'Sample box', description: 'One sample product', cost: 25 }) });
+  const reward = await made.json();
+  const redemption = await post('/api/customer/redeem', { email: 'lee@example.com', pin: '864209', rewardId: reward.id });
+  assert.equal((await redemption.json()).points, 75);
+  const summary = await (await owner('/api/owner/summary')).json(); const item = summary.redemptions.find(row => row.email === 'lee@example.com');
+  assert.equal((await owner(`/api/owner/redemptions/${item.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'fulfilled' }) })).status, 200);
+  assert.equal((await owner(`/api/owner/redemptions/${item.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'cancelled' }) })).status, 409);
+  assert.equal((await (await post('/api/customer/balance', { email: 'lee@example.com', pin: '864209' })).json()).points, 75);
+  assert.equal((await owner(`/api/owner/rewards/${reward.id}`, { method: 'PATCH', body: JSON.stringify({ active: false }) })).status, 200);
+  assert.deepEqual(await (await fetch(`${base}/api/rewards`)).json(), []);
+});
 test('invalid reward requests and campaign sizes are rejected', async () => {
   assert.equal((await owner('/api/owner/campaigns', { method: 'POST', body: JSON.stringify({ name: 'No', points: 0, count: 501 }) })).status, 400);
   assert.equal((await owner('/api/owner/rewards', { method: 'POST', body: JSON.stringify({ name: '', cost: 0 }) })).status, 400);
