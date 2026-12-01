@@ -1,0 +1,8 @@
+{
+  "name": "boxbonus-loyalty-rewards",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A single-use product code loyalty rewards prototype",
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=20" }
+}
