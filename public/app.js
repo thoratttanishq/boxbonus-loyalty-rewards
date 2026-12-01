@@ -1,4 +1,6 @@
 const claimForm = document.querySelector('#claim-form');
+const codeInput = document.querySelector('#code');
+codeInput.addEventListener('input', () => { const compact = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); codeInput.value = (compact.match(/.{1,4}/g) || []).join('-'); });
 claimForm.addEventListener('submit', async event => {
   event.preventDefault(); const status = document.querySelector('#claim-status'); const button = claimForm.querySelector('button'); button.disabled = true; status.textContent = 'Checking your box code…';
   try { const response = await fetch('/api/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: document.querySelector('#email').value, code: document.querySelector('#code').value, pin: document.querySelector('#pin').value }) }); const result = await response.json(); if (!response.ok) throw new Error(result.error); status.textContent = `${result.message} Your balance is now ${result.points} points.`; document.querySelector('#code').value = ''; loadRewards(); }
